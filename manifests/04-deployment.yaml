@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-demo
+  namespace: k8s-lab
+  labels:
+    app: web-demo
+spec:
+  # El Deployment quiere mantener 2 replicas disponibles.
+  replicas: 2
+  selector:
+    matchLabels:
+      # Este selector conecta el Deployment con los Pods que administra.
+      app: web-demo
+  template:
+    metadata:
+      labels:
+        # Estos labels quedan en cada Pod creado por el Deployment.
+        # El Service tambien los usa para encontrar los Pods.
+        app: web-demo
+    spec:
+      containers:
+        - name: web
+          # Imagen simple basada en Nginx.
+          # v1 es la version inicial; en el rollout la cambiamos a v2.
+          image: docker.io/formatecc4/k8s-lab-web:v1
+          ports:
+            - containerPort: 80
+              name: http
+          env:
+            - name: APP_MESSAGE
+              valueFrom:
+                # Ejemplo de ConfigMap como variable de entorno.
+                configMapKeyRef:
+                  name: app-config
+                  key: APP_MESSAGE
+          resources:
+            # El scheduler usa requests para decidir en que nodo entra el Pod.
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            # Limits protegen al nodo de consumos excesivos.
+            limits:
+              cpu: 300m
+              memory: 256Mi

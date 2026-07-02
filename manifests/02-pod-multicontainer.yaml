@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: multi-container-demo
+  namespace: k8s-lab
+  labels:
+    # Los labels identifican objetos.
+    # En este Pod no los usa un Service, pero sirven para buscarlo con kubectl.
+    app: multi-container-demo
+spec:
+  # Un Pod puede tener mas de un contenedor.
+  # Conviene hacerlo solo cuando esos contenedores colaboran muy de cerca.
+  containers:
+    - name: web
+      image: nginx:1.27-alpine
+      ports:
+        - containerPort: 80
+          name: http
+      resources:
+        # requests: lo que el contenedor pide para que Kubernetes lo ubique.
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        # limits: lo maximo que el contenedor puede usar.
+        limits:
+          cpu: 200m
+          memory: 128Mi
+      volumeMounts:
+        # Nginx sirve archivos desde esta ruta.
+        # La montamos sobre el mismo volumen que escribe el otro contenedor.
+        - name: site-content
+          mountPath: /usr/share/nginx/html
+    - name: content-writer
+      image: busybox:1.36
+      env:
+        - name: APP_MESSAGE
+          valueFrom:
+            # Tomamos una variable desde el ConfigMap app-config.
+            configMapKeyRef:
+              name: app-config
+              key: APP_MESSAGE
+      command:
+        - /bin/sh
+        - -c
+        - |
+          while true; do
+            cat > /site/index.html <<EOF
+          <!doctype html>
+          <html lang="es">
+          <head><meta charset="utf-8"><title>Pod multicontenedor</title></head>
+          <body style="font-family: Arial; margin: 3rem;">
+            <h1>Pod con dos contenedores</h1>
+            <p>${APP_MESSAGE}</p>
+            <p>Este archivo lo escribe el contenedor <strong>content-writer</strong>.</p>
+            <p>Lo sirve el contenedor <strong>web</strong>.</p>
+            <p>Actualizado: $(date)</p>
+          </body>
+          </html>
+          EOF
+            echo "index.html actualizado"
+            sleep 5
+          done
+      resources:
+        requests:
+          cpu: 25m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+      volumeMounts:
+        # Este contenedor escribe en /site.
+        # El contenedor web lee el mismo volumen desde /usr/share/nginx/html.
+        - name: site-content
+          mountPath: /site
+  volumes:
+    - name: site-content
+      # emptyDir vive mientras vive el Pod.
+      # Es simple y alcanza para mostrar volumen compartido entre contenedores.
+      emptyDir: {}

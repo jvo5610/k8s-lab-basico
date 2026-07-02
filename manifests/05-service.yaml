@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-demo
+  namespace: k8s-lab
+  labels:
+    app: web-demo
+spec:
+  type: ClusterIP
+  selector:
+    # El Service envia trafico a los Pods que tengan este label.
+    # Debe coincidir con metadata.labels del template en 04-deployment.yaml.
+    app: web-demo
+  ports:
+    - name: http
+      # Puerto estable del Service dentro del cluster.
+      port: 80
+      # Puerto del contenedor. Usamos el nombre "http" definido en el Deployment.
+      targetPort: http

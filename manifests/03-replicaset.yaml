@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: rs-demo
+  namespace: k8s-lab
+  labels:
+    app: rs-demo
+spec:
+  # Kubernetes intenta mantener siempre 3 Pods que coincidan con este selector.
+  replicas: 3
+  selector:
+    matchLabels:
+      # El selector debe coincidir con labels del template.
+      app: rs-demo
+  template:
+    metadata:
+      labels:
+        # Estos labels son los que el ReplicaSet usa para reconocer sus Pods.
+        app: rs-demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi

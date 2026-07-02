@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: k8s-lab
+data:
+  # Esta clave se consume como variable de entorno.
+  # Sirve para separar configuracion de la imagen del contenedor.
+  APP_MESSAGE: "Hola desde un ConfigMap"
